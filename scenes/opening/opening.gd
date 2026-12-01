@@ -128,9 +128,12 @@ func _build_screen() -> void:
 
 func _layout() -> void:
 	var size := get_viewport().get_visible_rect().size
-	title.position = Vector2(16, 80 if state == DEMO else 12)
+	var title_top := 12.0
+	if state == DEMO:
+		title_top = maxf(80.0, world._aura_badge.get_rect().end.y + 8.0)
+	title.position = Vector2(16, title_top)
 	title.size = Vector2(size.x - 32, 40)
-	demo_badge.position = Vector2(12, 112)
+	demo_badge.position = Vector2(12, title_top + 32.0)
 	demo_badge.size = Vector2(size.x - 24, 44)
 	var width := minf(340 if state == DEMO else 720, size.x - 24)
 	var height := minf(128, size.y - 120) if state == DEMO else size.y - 110

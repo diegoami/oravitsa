@@ -14,6 +14,7 @@ const UNEXPLORED := Color("10161f")
 const ROAD := Color("c9ad7c")
 const WATER := Color("4f8a92")
 
+var content_top := 64.0
 var forest: Node2D
 var zoom := DEFAULT_ZOOM # Index into SCALES.
 var _colors := {} # Explored cell -> its colour, computed once per session.
@@ -90,7 +91,7 @@ func cell_color(cell: Vector2i) -> Color:
 
 
 func _draw() -> void:
-	var area := Rect2(Vector2(24, 64), size - Vector2(48, 100))
+	var area := Rect2(24.0, content_top, size.x - 48.0, size.y - content_top - 36.0)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.05, 0.08, 0.92))
 	draw_rect(area, UNEXPLORED)
 	var center: Vector2 = forest.map_center()

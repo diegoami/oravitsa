@@ -44,7 +44,7 @@ func _layout() -> void:
 	_stick_center = Vector2(size.x - 28.0 - _radius, size.y - 144.0 - _radius)
 	_shoo_center = Vector2(68, size.y - 72)
 	_sling_center = _shoo_center + Vector2(112, 0)
-	_reset()
+	reset_input()
 
 
 func _input(event: InputEvent) -> void:
@@ -86,10 +86,10 @@ func _update_direction(point: Vector2) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		_reset()
+		reset_input()
 
 
-func _reset() -> void:
+func reset_input() -> void:
 	direction = Vector2.ZERO
 	_stick_finger = -1
 	_shoo_finger = -1
