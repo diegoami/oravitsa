@@ -268,7 +268,14 @@ func _run() -> void:
 	# Touch buttons also work with the project's mouse emulation disabled.
 	var touch_opening = load("res://scenes/opening/opening.tscn").instantiate()
 	root.add_child(touch_opening)
-	await process_frame
+	touch_opening.world._touch_controls._enable_touch()
+	for window_size in [Vector2i(390, 844), Vector2i(844, 390), Vector2i(390, 844)]:
+		root.size = window_size
+		for frame in 3:
+			await process_frame
+		var gauges: Rect2 = touch_opening.world._aura_badge.get_global_rect()
+		assert(not gauges.intersects(touch_opening.title.get_global_rect()), "Demo title clears the gauges")
+		assert(not gauges.intersects(touch_opening.demo_badge.get_global_rect()), "Demo mode label clears the gauges")
 	for stage in 2:
 		touch_opening.guard = 0.0
 		var finger := InputEventScreenTouch.new()
