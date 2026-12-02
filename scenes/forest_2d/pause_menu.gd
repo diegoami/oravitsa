@@ -5,6 +5,8 @@ extends CanvasLayer
 ## right-stick-click toggles still work; everything else freezes, including
 ## animals, monsters, hunger, timers, animations and sound.
 
+signal entering_pause
+
 const TOGGLE_KEYS := [KEY_P, KEY_ESCAPE]
 const TOGGLE_BUTTON := JOY_BUTTON_RIGHT_STICK
 
@@ -57,6 +59,8 @@ func toggle() -> void:
 
 
 func set_paused(paused: bool) -> void:
+	if paused and not is_paused():
+		entering_pause.emit()
 	get_tree().paused = paused
 	_overlay.visible = paused
 	_resume.text = "Resume" + resume_prompt

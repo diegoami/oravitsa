@@ -752,6 +752,7 @@ func _build_hud() -> void:
 	_touch_controls = Control.new()
 	_touch_controls.set_script(load("res://scenes/forest_2d/touch_controls.gd"))
 	_touch_controls.name = "TouchControls"
+	_pause.entering_pause.connect(_touch_controls.reset_input)
 	_touch_controls.shoo_requested.connect(func(): _use_skill(SKILL_SHOO))
 	_touch_controls.sling_requested.connect(func(): _use_skill(SKILL_SLING))
 	_touch_controls.touch_mode_changed.connect(func():

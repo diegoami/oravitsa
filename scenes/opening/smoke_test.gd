@@ -95,9 +95,10 @@ func _run() -> void:
 	assert(opening.state == opening.DEMO and "DEMO MODE" in opening.demo_badge.text)
 	assert(demo.get_node("HUD").visible and not demo._pause.visible)
 	assert(not demo._can_save() and not demo.is_processing_unhandled_input())
+	var manual_save_path: String = demo.SAVE_GAME.PATH
 	var save_before := ""
-	if FileAccess.file_exists(demo.SAVE_GAME.PATH):
-		save_before = FileAccess.get_sha256(demo.SAVE_GAME.PATH)
+	if FileAccess.file_exists(manual_save_path):
+		save_before = FileAccess.get_sha256(manual_save_path)
 	demo.save_path = "user://opening-save-isolation-test.json"
 	var sentinel := FileAccess.open(demo.save_path, FileAccess.WRITE)
 	sentinel.store_string("untouched manual save")
@@ -265,10 +266,20 @@ func _run() -> void:
 		root.size = size
 		await process_frame
 		assert(game.get_node("HUD").visible and game._pause.button.visible)
+	# Touch layout changes the shared root scale. End the desktop fixture first.
+	opening.free()
 	# Touch buttons also work with the project's mouse emulation disabled.
 	var touch_opening = load("res://scenes/opening/opening.tscn").instantiate()
 	root.add_child(touch_opening)
-	await process_frame
+	current_scene = touch_opening
+	touch_opening.world._touch_controls._enable_touch()
+	for window_size in [Vector2i(390, 844), Vector2i(844, 390), Vector2i(390, 844)]:
+		root.size = window_size
+		for frame in 3:
+			await process_frame
+		var gauges: Rect2 = touch_opening.world._aura_badge.get_global_rect()
+		assert(not gauges.intersects(touch_opening.title.get_global_rect()), "Demo title clears the gauges")
+		assert(not gauges.intersects(touch_opening.demo_badge.get_global_rect()), "Demo mode label clears the gauges")
 	for stage in 2:
 		touch_opening.guard = 0.0
 		var finger := InputEventScreenTouch.new()
@@ -284,10 +295,9 @@ func _run() -> void:
 		await process_frame
 	touch_opening.free()
 	if save_before != "":
-		assert(FileAccess.get_sha256(game.SAVE_GAME.PATH) == save_before)
+		assert(FileAccess.get_sha256(manual_save_path) == save_before)
 	else:
-		assert(not FileAccess.file_exists(game.SAVE_GAME.PATH))
-	opening.free()
+		assert(not FileAccess.file_exists(manual_save_path))
 	await process_frame
 	print("Opening smoke test passed: continuous bot gathers mushrooms, explores caves, visits villages, avoids scenery, Shoos, Cures, preserves demo progress, isolates inputs and saves, freezes instructions, resizes, and hands a fresh world to the player")
 	quit()

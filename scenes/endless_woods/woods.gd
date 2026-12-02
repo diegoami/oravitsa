@@ -268,7 +268,20 @@ func _layout_hud() -> void:
 	super._layout_hud()
 	if is_instance_valid(_aura_badge):
 		var viewport_size := get_viewport_rect().size
-		_aura_badge.position = Vector2(viewport_size.x * 0.5 - _aura_badge.ICON * 0.5, 10)
+		var left: float = _pause.button.position.x + _pause.button.size.x + 8.0
+		var right := _map_toggle.position.x - _aura_badge.size.x - 8.0
+		var lower_row := left > right
+		var top_inset: float = _aura_badge.size.y if lower_row else 0.0
+		var centered: float = viewport_size.x * 0.5 - _aura_badge.ICON * 0.5
+		_aura_badge.position = Vector2(
+			(viewport_size.x - _aura_badge.size.x) * 0.5 if lower_row else clampf(centered, left, right),
+			54.0 if lower_row else 10.0)
+		_minimap.position.y = 60.0 + top_inset
+		_help_panel.position.y = 60.0 + top_inset
+		_hint_label.position.y = _help_panel.position.y + 9.0
+		_landmark_label.position.y = 58.0 + top_inset
+		_world_map.content_top = 64.0 + top_inset
+		_fit_help_panel()
 		_offer_button.size = Vector2(236, 34)
 		_offer_button.position = Vector2(viewport_size.x * 0.5 - 118, viewport_size.y - 156)
 		_mount_button.size = Vector2(320, 34)

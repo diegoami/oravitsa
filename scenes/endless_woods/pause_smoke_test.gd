@@ -22,6 +22,56 @@ func _key(keycode: Key) -> InputEventKey:
 	return event
 
 
+func _touch(index: int, point: Vector2, pressed: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = point
+	event.pressed = pressed
+	root.push_input(event, true)
+
+
+func _check_touch_pause(world: Node2D) -> void:
+	var stick: Control = world._touch_controls
+	stick._enable_touch()
+	await _frames(3)
+	var right: Vector2 = stick._stick_center + Vector2(stick._radius * 0.8, 0)
+	_touch(0, right, true)
+	assert(stick.direction.x > 0.5, "Movement finger is held")
+	var pause_point: Vector2 = world._pause.button.get_global_rect().get_center()
+	_touch(1, pause_point, true)
+	_touch(1, pause_point, false)
+	await _frames(1)
+	assert(paused, "A second finger can pause while moving")
+	_touch(0, right, false)
+	var resume_point: Vector2 = world._pause._resume.get_global_rect().get_center()
+	_touch(1, resume_point, true)
+	_touch(1, resume_point, false)
+	await _frames(1)
+	assert(not paused and stick.direction == Vector2.ZERO, "No movement from a finger lifted during pause")
+	var before: Vector2 = world.player_position
+	await _frames(5)
+	assert(world.player_position == before, "Oravitsa stays put after resume")
+	var left: Vector2 = stick._stick_center - Vector2(stick._radius * 0.8, 0)
+	_touch(2, left, true)
+	assert(stick.direction.x < -0.5, "A fresh finger can steer after resume")
+	_touch(2, left, false)
+	assert(stick.direction == Vector2.ZERO)
+
+
+func _check_hud_layout(world: Node2D) -> void:
+	for window_size in [Vector2i(390, 844), Vector2i(844, 390), Vector2i(390, 844)]:
+		root.size = window_size
+		world._layout_hud()
+		await _frames(3)
+		var gauges: Rect2 = world._aura_badge.get_global_rect()
+		assert(root.get_visible_rect().encloses(gauges), "Gauges stay inside the viewport")
+		for button in [world._instructions_toggle, world._pause.button, world._map_toggle]:
+			assert(not gauges.intersects(button.get_global_rect()), "Gauges clear " + button.text)
+		for panel in [world._help_panel, world._minimap]:
+			assert(not gauges.intersects(panel.get_global_rect()), "Gauges clear the open panels")
+		assert(gauges.end.y <= world._world_map.content_top, "Gauges clear the world map")
+
+
 ## A snapshot of everything pausing must hold still.
 func _state(world: Node2D) -> Array:
 	var positions := []
@@ -69,6 +119,8 @@ func _run() -> void:
 	world._input_mode = "controller"
 	world._update_hud()
 	assert(pause.button.text == "Pause [R3]" and "R3" in world._hint_label.text)
+	await _check_touch_pause(world)
+	await _check_hud_layout(world)
 	# In a cave the monsters and her hunger hold still as well.
 	var land: Node3D = world.landscape
 	var cave: Dictionary = {}
@@ -92,5 +144,5 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 	assert(not paused, "Freeing the world unpauses the tree")
-	print("Pause smoke test passed: P, Esc, the HUD button and R3 pause, Resume, Esc and R3 resume, and nothing moves or gets hungrier on the surface or in caves while paused")
+	print("Pause smoke test passed: P, Esc, the HUD button and R3 pause, Resume, Esc and R3 resume, touch release during pause, HUD clearance in both orientations, and frozen surface and cave state")
 	quit()
